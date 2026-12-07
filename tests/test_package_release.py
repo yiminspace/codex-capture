@@ -3,6 +3,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import subprocess
 import tempfile
@@ -172,6 +173,17 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(release.ReleaseCheckError):
             release.build_archive(self.root, sources, version)
         self.assertEqual(list(outside.iterdir()), [])
+
+
+class RepositoryGateTests(unittest.TestCase):
+    def test_tracked_repository_passes_release_privacy_checks(self):
+        root = Path(__file__).resolve().parents[1]
+        sources, _version = release.check_sources(root)
+        index_html = sources[release.WEB_PREFIX + "index.html"][0].decode("utf-8")
+        assets = re.findall(r'(?:src|href)="/codex-capture/(assets/[^"]+)"', index_html)
+        self.assertTrue(assets)
+        for asset in assets:
+            self.assertIn(release.WEB_PREFIX + asset, sources)
 
 
 if __name__ == "__main__":
